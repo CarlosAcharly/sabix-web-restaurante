@@ -313,6 +313,37 @@ function validateForm() {
   return isValid;
 }
 
+function getApiErrorMessage(err) {
+  const data = err.response?.data;
+  if (typeof data === 'string') return data;
+  if (typeof data?.message === 'string') return data.message;
+  if (typeof data?.detail === 'string') return data.detail;
+
+  if (data && typeof data === 'object') {
+    const fieldLabels = {
+      name: 'Nombre',
+      description: 'Descripción',
+      price: 'Precio',
+      discount_price: 'Precio con descuento',
+      category: 'Categoría',
+      stock: 'Stock',
+      preparation_time: 'Tiempo de preparación',
+      image: 'Imagen',
+      non_field_errors: 'Producto',
+    };
+    const messages = Object.entries(data).flatMap(([field, value]) => {
+      const details = Array.isArray(value) ? value : [value];
+      return details
+        .filter(detail => typeof detail === 'string')
+        .map(detail => `${fieldLabels[field] || field}: ${detail}`);
+    });
+
+    if (messages.length) return messages.join(' ');
+  }
+
+  return 'Error al guardar el producto. Revisa los datos e inténtalo de nuevo.';
+}
+
 // Enviar formulario
 async function submitForm() {
   if (imageFile.value && !imageFile.value.type.startsWith('image/')) {
@@ -352,7 +383,7 @@ async function submitForm() {
 
     router.push('/menu');
   } catch (err) {
-    error.value = err.response?.data?.message || 'Error al guardar el producto';
+    error.value = getApiErrorMessage(err);
     console.error('Error saving product:', err);
   } finally {
     loading.value = false;
